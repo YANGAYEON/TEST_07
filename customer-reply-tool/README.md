@@ -1,10 +1,10 @@
-# 고객 답변 초안 정리 도구
+# 고객 답변 어시스턴트
 
 개발자가 확인 결과·조치 내용을 **메모하듯 대충** 적으면, 고객에게 보낼 정중한 답변으로 다듬어 주는 도구입니다.
 
 ## 실행
 - `index.html` 을 브라우저(Chrome / Edge 권장)로 열거나
-- 배포용 `release/CustomerReplyTool.exe` 를 더블클릭합니다.
+- 배포용 `release/CustomerReplyAssistant.exe` 를 더블클릭합니다.
 
 설치·서버·인터넷 연결이 필요 없습니다 (폐쇄망 사용 가능).
 
@@ -58,10 +58,10 @@ test/*.js         엔진 확인용 (node test/run.js, node test/sloppy.js)
 표현 규칙은 `js/engine.js` 의 `NORMALIZE`(오타·축약), `CASUAL`(구어체), `JARGON`(전문 용어), `RULES`(분류) 에서 추가·수정할 수 있습니다.
 
 ## 배포용 exe 만들기 (Windows)
-`main.go` 는 프로그램 파일을 exe 하나에 담는 실행기입니다. 실행하면 `%LOCALAPPDATA%\CustomerReplyTool` 에 파일을 풀고 기본 브라우저로 엽니다.
+`main.go` 는 프로그램 파일을 exe 하나에 담는 실행기입니다. 실행하면 `%LOCALAPPDATA%\CustomerReplyAssistant` 에 파일을 풀고 기본 브라우저로 엽니다.
 
 ```
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o release/CustomerReplyTool.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o release/CustomerReplyAssistant.exe .
 ```
 - Go 1.21 이상 필요. 외부 패키지 없음.
 - 코드 서명이 없으므로 처음 실행 시 Windows SmartScreen 경고가 나올 수 있습니다 → "추가 정보 → 실행".
