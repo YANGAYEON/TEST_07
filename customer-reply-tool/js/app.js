@@ -22,13 +22,13 @@
     dirty: false     // 미리보기를 직접 수정했는지
   };
 
+  // 대충 쓴 메모 예시
   var SAMPLE = [
-    '고객이 엑셀 다운로드 버튼을 누르면 파일이 안 받아진다고 문의함.',
-    '로그 확인해보니 다운로드 요청 시 파일 생성 단계에서 타임아웃이 발생하고 있었음.',
-    '조회 기간이 1년 이상이면 데이터가 많아서 처리 시간이 길어지는 것 같음.',
-    '임시로 서버 타임아웃 설정을 60초에서 180초로 늘려서 배포함.',
-    '고객에게 조회 기간을 6개월 이하로 나눠서 다운로드하라고 안내 필요'
-  ].join('\n');
+    '엑셀 다운 안된다고 문의',
+    '파일명에 특수문자 들어가서 그럼',
+    '수정해서 배포했음',
+    '다시 받아보라고 하면 됨'
+  ].join(' / ');
 
   /* ---------- 분석 ---------- */
   function analyze() {
@@ -130,6 +130,7 @@
     E.CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
     state.items.forEach(function (it) { if (it.include) counts[it.category]++; });
     var has = state.items.length > 0;
+    var needIds = has ? E.buildReply(state.items, opts()).missingIds : [];
     el.summary.innerHTML = '';
     E.CATEGORIES.forEach(function (c) {
       var n = counts[c.id];
@@ -139,13 +140,14 @@
       if (n) val = n + '문장';
       else if (!has) val = '–';
       else if (c.required && state.skip[c.id]) { val = '필요 없음'; cls += ' opt'; }
-      else if (c.required) { val = '추가 확인 필요'; cls += ' need'; }
+      else if (needIds.indexOf(c.id) >= 0) { val = '추가 확인 필요'; cls += ' need'; }
+      else if (c.required) { val = '없음'; cls += ' opt'; }
       else { val = '없음 (선택)'; cls += ' opt'; }
       d.className = cls;
       d.innerHTML = '<div class="name"><i style="background:var(--c-' + c.id + ')"></i></div><div class="val"></div>';
       d.querySelector('.name').appendChild(document.createTextNode(c.label));
       d.querySelector('.val').textContent = val;
-      if (has && !n && c.required) {
+      if (has && !n && (state.skip[c.id] || needIds.indexOf(c.id) >= 0)) {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'sum-btn';
@@ -250,7 +252,6 @@
     toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2600);
   }
 
-  window.UIUtil = { copyText: copyText, toast: toast, escapeHtml: escapeHtml };
 
   /* ---------- 이벤트 ---------- */
   var timer;
