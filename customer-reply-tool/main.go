@@ -1,6 +1,6 @@
-// 고객 답변 어시스턴트 실행 파일 (Windows)
+// 고객답변 도우미 실행 파일 (Windows)
 // 프로그램 파일(HTML/CSS/JS)을 exe 안에 포함해 두었다가, 실행하면
-// %LOCALAPPDATA%\CustomerReplyAssistant 에 풀어 기본 브라우저로 엽니다.
+// %LOCALAPPDATA%\CustomerReplyHelper 에 풀어 기본 브라우저로 엽니다.
 // 인터넷 연결이나 설치가 필요 없습니다.
 package main
 
@@ -52,7 +52,11 @@ func extract() (string, error) {
 	if base == "" {
 		base = os.TempDir()
 	}
-	root := filepath.Join(base, "CustomerReplyAssistant")
+	root := filepath.Join(base, "CustomerReplyHelper")
+	// 예전 이름으로 풀어 둔 폴더 정리
+	for _, old := range []string{"CustomerReplyTool", "CustomerReplyAssistant"} {
+		os.RemoveAll(filepath.Join(base, old))
+	}
 	dir := filepath.Join(root, ver)
 	if _, err := os.Stat(filepath.Join(dir, "index.html")); err == nil {
 		return dir, nil
