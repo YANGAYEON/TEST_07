@@ -15,6 +15,7 @@
   };
 
   var state = {
+    skip: {},        // '필요 없음'으로 지정한 항목 (category id → true)
     items: [],
     overrides: {},   // 문장 원문 → { category, include } (사용자가 직접 바꾼 값 유지)
     format: 'polite',
@@ -46,7 +47,8 @@
       customerName: el.customerName.value,
       sender: el.sender.value,
       apology: el.optApology.checked,
-      plainTerms: el.optPlain.checked
+      plainTerms: el.optPlain.checked,
+      skip: Object.keys(state.skip)
     };
   }
 
@@ -136,12 +138,26 @@
       var val;
       if (n) val = n + '문장';
       else if (!has) val = '–';
+      else if (c.required && state.skip[c.id]) { val = '필요 없음'; cls += ' opt'; }
       else if (c.required) { val = '추가 확인 필요'; cls += ' need'; }
       else { val = '없음 (선택)'; cls += ' opt'; }
       d.className = cls;
       d.innerHTML = '<div class="name"><i style="background:var(--c-' + c.id + ')"></i></div><div class="val"></div>';
       d.querySelector('.name').appendChild(document.createTextNode(c.label));
       d.querySelector('.val').textContent = val;
+      if (has && !n && c.required) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sum-btn';
+        btn.textContent = state.skip[c.id] ? '되돌리기' : '필요 없음';
+        btn.title = state.skip[c.id] ? '다시 [추가 확인 필요]로 표시합니다' : '이 항목은 답변에 넣지 않습니다';
+        btn.addEventListener('click', function () {
+          if (state.skip[c.id]) delete state.skip[c.id]; else state.skip[c.id] = true;
+          renderSummary();
+          refreshReply();
+        });
+        d.appendChild(btn);
+      }
       el.summary.appendChild(d);
     });
   }
@@ -172,7 +188,7 @@
     state.dirty = false;
     el.stale.hidden = true;
 
-    if (r.missing.length) notices.push(['', '<b>추가 확인 필요</b> · ' + escapeHtml(r.missing.join(', ')) + ' 항목이 입력에 없습니다. 노란 표시 부분을 채우거나 지운 뒤 보내 주세요.']);
+    if (r.missing.length) notices.push(['', '<b>추가 확인 필요</b> · ' + escapeHtml(r.missing.join(', ')) + ' 항목이 입력에 없습니다. 노란 표시는 복사할 때 자동으로 빠집니다. 필요 없는 항목은 왼쪽 요약에서 ‘필요 없음’을 누르세요.']);
     if (r.uncertainCount) notices.push(['info', '추정 표현 ' + r.uncertainCount + '건은 확정적으로 쓰지 않고 “~로 보입니다 / 추정됩니다”로 정리했습니다.']);
     if (r.internalCount) notices.push(['', '내부 정보로 보이는 문장 ' + r.internalCount + '건이 포함되어 있습니다. 고객에게 전달해도 되는지 확인해 주세요.']);
     el.notices.innerHTML = notices.map(function (n) {
@@ -199,9 +215,14 @@
 
   /* ---------- 복사 ---------- */
   function copy() { copyText(previewText()); }
-  function copyText(text) {
+  // 복사할 때는 '[추가 확인 필요: …]' 표시를 빼고 복사
+  function copyText(text, label) {
     if (!text) return;
-    var done = function () { toast('답변이 복사되었습니다'); };
+    var r = E.stripPlaceholders(text);
+    text = r.text;
+    if (!text) { toast('복사할 내용이 없습니다'); return; }
+    var msg = (label || '답변이') + ' 복사되었습니다' + (r.removed ? ' · 추가 확인 필요 표시 ' + r.removed + '개는 제외' : '');
+    var done = function () { toast(msg); };
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text) ? done() : toast('복사하지 못했습니다. 직접 선택해 복사해 주세요'); });
     } else {
@@ -226,7 +247,7 @@
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1800);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2600);
   }
 
   window.UIUtil = { copyText: copyText, toast: toast, escapeHtml: escapeHtml };

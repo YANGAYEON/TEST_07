@@ -176,7 +176,7 @@
     document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text'));
   });
   el.copy.addEventListener('click', function () {
-    U.copyText((el.preview.innerText || '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim());
+    U.copyText((el.preview.innerText || '').replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim(), '정리 결과가');
   });
   el.sample.addEventListener('click', function () {
     el.input.value = SAMPLE; state.overrides = {}; state.dirty = false;

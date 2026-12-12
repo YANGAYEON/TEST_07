@@ -513,6 +513,35 @@
     return p.join('\n\n');
   }
 
+  /* '[추가 확인 필요: …]' 표시 제거
+   * names 를 주면 그 항목만, 없으면 전부 지우고, 빈 줄·빈 목록·빈 소제목(■)도 함께 정리합니다. */
+  function stripPlaceholders(text, names) {
+    var count = 0;
+    var re = /\s*\[추가 확인 필요:\s*([^\]]*)\]/g;
+    var lines = String(text || '').split('\n').map(function (line) {
+      var had = false;
+      var out = line.replace(re, function (m, name) {
+        if (names && names.indexOf(name.trim()) < 0) return m;
+        had = true; count++;
+        return '';
+      });
+      if (!had) return line;
+      out = out.replace(/\s{2,}/g, ' ').trim();
+      return /^[-*•]?\s*$/.test(out) ? null : out;
+    }).filter(function (l) { return l !== null; });
+
+    // 내용이 없어진 '■ 소제목' 제거
+    var res = [];
+    for (var i = 0; i < lines.length; i++) {
+      if (/^■/.test(lines[i])) {
+        var next = lines[i + 1];
+        if (next === undefined || next.trim() === '' || /^■/.test(next)) continue;
+      }
+      res.push(lines[i]);
+    }
+    return { text: res.join('\n').replace(/\n{3,}/g, '\n\n').trim(), removed: count };
+  }
+
   function buildReply(items, opts) {
     opts = opts || {};
     var g = group(items || [], opts);
@@ -521,7 +550,13 @@
       : fmt === 'detailed' ? buildDetailed(g, opts)
         : buildPolite(g, opts);
 
-    var missing = CATEGORIES.filter(function (c) { return c.required && !g[c.id].length; })
+    // '필요 없음'으로 지정한 항목은 표시하지 않음
+    var skip = opts.skip || [];
+    var skipLabels = CATEGORIES.filter(function (c) { return skip.indexOf(c.id) >= 0; })
+      .map(function (c) { return c.label; });
+    if (skipLabels.length) text = stripPlaceholders(text, skipLabels).text;
+
+    var missing = CATEGORIES.filter(function (c) { return c.required && !g[c.id].length && skip.indexOf(c.id) < 0; })
       .map(function (c) { return c.label; });
     return {
       text: text,
@@ -541,7 +576,8 @@
     polishSentence: polishSentence,
     inquiryTopic: inquiryTopic,
     toFormal: toFormal,
-    buildReply: buildReply
+    buildReply: buildReply,
+    stripPlaceholders: stripPlaceholders
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
